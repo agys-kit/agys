@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-request = sys.argv[1]
+request = open(sys.argv[2]).read() if sys.argv[1] == "--file" else sys.argv[1]
 words = request.split()
 
 
@@ -43,6 +43,8 @@ if "babble" in words:      # a model repeating itself
         time.sleep(0.002)
 if "sleep" in words:
     time.sleep(after("sleep", 1))
+if "count" in words:
+    say(f"words={len([w for w in words if w != 'count']) - len(request.split('request:')[0].split()) if False else sum(w == 'word' for w in words) + 1}")
 say(f"done role={os.environ.get('GOOSE_AGENTS_ROLE')} chat={os.environ.get('GOOSE_AGENTS_CHAT')} cwd={os.path.basename(os.getcwd())}")
 print(json.dumps({"type": "complete", "total_tokens": after("tokens", 1000), "cost_usd": 0.5}), flush=True)
 sys.exit(1 if "fail" in words else 0)

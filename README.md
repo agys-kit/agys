@@ -37,7 +37,8 @@ failed, timed out, was stopped, or its work did not land.
 
 ## What a role is
 
-Each role in `agents.toml` has a command, optionally a file the agent is told to read first, and a way
+Each role in `agents.toml` has a command (with `{request}` for the request text, or `{request_file}` for
+the path of a file holding it when requests can be longer than about 100 kB), optionally a file the agent is told to read first, and a way
 of working:
 
 | `copy` | The agent works in | Afterwards |

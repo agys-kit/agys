@@ -33,6 +33,8 @@ command = "{FAKE}"
 copy = "snapshot"
 save = "docs/reviews"
 max_tokens = 500
+[roles.longreader]
+command = "{sys.executable} {HERE / 'fake_agent.py'} --file {{request_file}}"
 [roles.talker]
 command = "{FAKE}"
 max_output_kb = 50
@@ -271,6 +273,14 @@ class Fixes(Base):
         time.sleep(1)
         self.assertEqual(len(Received.got), 1)   # the refused call sent no message of its own
         self.assertEqual(len([r for r in self.records() if r["event"] == "start"]), 1)   # the second never got that far
+
+
+class LongRequests(Base):
+    def test_a_request_too_long_for_a_command_line_goes_through_a_file(self):
+        text = "count " + "word " * 60000   # about 300 kB
+        r = self.call("longreader", text)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("words=60001", r.stdout)
 
 
 class Setup(unittest.TestCase):

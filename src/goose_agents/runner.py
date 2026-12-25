@@ -67,9 +67,13 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
     """
     if settings.called_as():
         raise PermissionError(f"this is a {settings.called_as()} call; an agent started here cannot start agents")
-    args = [a.replace("{request}", request) for a in settings.command_for(role)]
+    template = settings.command_for(role)
     call_id = call_id or new_call_id(role, kind)
     settings.log_dir.mkdir(parents=True, exist_ok=True)
+    request_file = settings.log_dir / f"{call_id}.request.txt"
+    if any("{request_file}" in a for a in template):   # a long request is handed over as a file
+        request_file.write_text(request)
+    args = [a.replace("{request}", request).replace("{request_file}", str(request_file)) for a in template]
     log_path = settings.log_dir / f"{call_id}.md"
     transcript = str(log_path.relative_to(settings.root))
     cwd = Path(cwd) if cwd else settings.root

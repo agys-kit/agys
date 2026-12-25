@@ -41,7 +41,7 @@ def find_root(start=None):
 @dataclass
 class Role:
     name: str
-    command: str = ""          # command line with {request}; <NAME>_CMD in the environment or .env wins
+    command: str = ""          # command line with {request} or {request_file}; <NAME>_CMD in the environment or .env wins
     instructions: str = ""     # file the agent is told to read first, relative to the root
     copy: str = "none"         # branch: own copy and branch, landed when clean; snapshot: own copy, removed; none: the main folder
     timeout: int = 3600        # seconds
@@ -97,14 +97,15 @@ class Settings:
         return self.roles[name]
 
     def command_for(self, role):
-        """The command line that starts a role. `{request}` stands for the request text."""
+        """The command line that starts a role. `{request}` stands for the request text, `{request_file}` for
+        the path of a file holding it (for requests too long for a command line, about 100 kB)."""
         key = f"{role.upper().replace('-', '_')}_CMD"
         value = self.get(key) or (self.roles[role].command if role in self.roles else "")
         if not value:
             raise LookupError(f"no command for the role {role}. Set `command` in {CONFIG} or {key} in .env.")
         args = shlex.split(value)
-        if not any("{request}" in a for a in args):
-            raise LookupError(f"the command for the role {role} must contain {{request}}.")
+        if not any("{request}" in a or "{request_file}" in a for a in args):
+            raise LookupError(f"the command for the role {role} must contain {{request}} or {{request_file}}.")
         return args
 
     def called_as(self):
