@@ -1,0 +1,16 @@
+# Per-machine settings and secrets
+.env
+
+# Generated output
+results/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+
+# macOS
+.DS_Store

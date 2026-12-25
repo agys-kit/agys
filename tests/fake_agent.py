@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Stands in for an agent in the tests. The request says what to do, one word per action:
+commit (make a commit), dirty (leave a file uncommitted), sleep N, flood N (write N kB), fail, tokens N."""
+import json
+import os
+import subprocess
+import sys
+import time
+
+request = sys.argv[1]
+words = request.split()
+
+
+def say(text):
+    print(json.dumps({"type": "message", "message": {"role": "assistant", "content": [{"type": "text", "text": text}],
+                                                      "metadata": {"inference": {"requestedModel": "fake-1"}}}}), flush=True)
+
+
+def after(word, default):
+    return int(words[words.index(word) + 1]) if word in words else default
+
+
+if "PING" in request or "Connection test" in request:
+    say("READY")
+if "commit" in words:
+    name = f"made-{os.environ.get('GOOSE_AGENTS_CALL', 'x')}.txt"
+    open(name, "w").write("work\n")
+    subprocess.run(["git", "add", name], check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "Add work of the fake agent"], check=True)
+if "dirty" in words:
+    open("left-behind.txt", "w").write("not committed\n")
+if "flood" in words:
+    for _ in range(after("flood", 1)):
+        print("x" * 1023, flush=True)
+        time.sleep(0.002)
+if "sleep" in words:
+    time.sleep(after("sleep", 1))
+say(f"done role={os.environ.get('GOOSE_AGENTS_ROLE')} chat={os.environ.get('GOOSE_AGENTS_CHAT')} cwd={os.path.basename(os.getcwd())}")
+print(json.dumps({"type": "complete", "total_tokens": after("tokens", 1000), "cost_usd": 0.5}), flush=True)
+sys.exit(1 if "fail" in words else 0)
