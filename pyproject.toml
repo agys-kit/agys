@@ -16,4 +16,4 @@ goose-agents = "goose_agents.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-goose_agents = ["templates/*.toml", "templates/roles/*.md"]
+goose_agents = ["templates/*.toml", "templates/presets/*/*.toml", "templates/presets/*/roles/*.md"]

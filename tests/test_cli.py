@@ -255,18 +255,30 @@ class Limits(Base):
 
 
 class Setup(unittest.TestCase):
-    def test_init_and_ping(self):
+    def run_in(self, d, *a):
+        env = {**os.environ, "PYTHONPATH": str(SRC), "WORKER_CMD": FAKE, "BUILDER_CMD": FAKE, "REVIEWER_CMD": FAKE}
+        return subprocess.run([sys.executable, "-m", "goose_agents", *a], cwd=d, capture_output=True, text=True, env=env)
+
+    def test_init_names_no_particular_roles(self):
         with tempfile.TemporaryDirectory() as d:
-            env = {**os.environ, "PYTHONPATH": str(SRC), "BUILDER_CMD": FAKE, "REVIEWER_CMD": FAKE}
-            run = lambda *a: subprocess.run([sys.executable, "-m", "goose_agents", *a], cwd=d, capture_output=True, text=True, env=env)
-            r = run("init")
-            self.assertIn("agents.toml", r.stdout)
+            r = self.run_in(d, "init")
+            self.assertIn("Written: agents.toml", r.stdout)
+            self.assertFalse((Path(d) / "docs").exists())
+            self.assertIn("Nothing written", self.run_in(d, "init").stdout)
+            roles = self.run_in(d, "roles").stdout
+            self.assertIn("worker: copy none", roles)
+            self.assertNotIn("builder", roles + (Path(d) / "agents.toml").read_text())
+            r = self.run_in(d, "ping")  # works in a folder that is not a git repository
+            self.assertEqual((r.returncode, r.stdout.count(": ok")), (0, 1), r.stdout + r.stderr)
+
+    def test_init_with_a_preset(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_in(d, "init", "--preset", "nothing").returncode, 2)
+            self.run_in(d, "init", "--preset", "code")
             self.assertTrue((Path(d) / "docs/roles/orchestrator.md").is_file())
-            self.assertIn("Nothing written", run("init").stdout)
-            self.assertIn("builder: copy branch", run("roles").stdout)
-            r = run("ping")
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertEqual(r.stdout.count(": ok"), 2)
+            self.assertIn("builder: copy branch", self.run_in(d, "roles").stdout)
+            r = self.run_in(d, "ping")
+            self.assertEqual((r.returncode, r.stdout.count(": ok")), (0, 2), r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

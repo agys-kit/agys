@@ -13,7 +13,7 @@ projects that use it and must stay independent of all of them. "Done" means a pr
 - `src/goose_agents/runner.py`: runs one call: starts the process, writes the transcript, stops it at the time or output limit, writes the start and end records.
 - `src/goose_agents/records.py`: `calls.jsonl`. `limits.py`: what may start. `copies.py`: git worktrees and landing. `detach.py`: background calls and stopping. `notify.py`: the message to the chat.
 - `src/goose_agents/cli.py`: the command `goose-agents`.
-- `src/goose_agents/templates/`: what `init` writes: a starting `agents.toml` and role files.
+- `src/goose_agents/templates/`: what `init` writes: a neutral `agents.toml` with one role, and under `presets/<name>/` ready-made sets of roles with their role files (`code`: builder, reviewer, orchestrator).
 - `tests/`: `test_cli.py` drives the command against `fake_agent.py`.
 
 All paths in this file are relative to the repository root.
@@ -27,6 +27,7 @@ All paths in this file are relative to the repository root.
 ## Conventions
 
 - Standard library only. No dependency on any project that uses the tool: nothing project-specific in `src/`.
+- No role names in the code. Roles exist only in a project's `agents.toml`; anything tied to one kind of work goes into a preset.
 - The format of `calls.jsonl` is read by other programs. Add fields; do not rename or remove `id`, `event`, `role`, `kind`, `t`, `request`, `pid`, `transcript`, `chat`.
 - Every change to starting, stopping, landing or limits needs a check in `tests/test_cli.py`.
 - Never print or log the contents of a project's `.env`.
@@ -47,6 +48,6 @@ All paths in this file are relative to the repository root.
 ## Status
 
 - **Last updated:** 2026-12-25
-- **Done:** roles from `agents.toml`, calls with work copies and landing, background calls with a message to the caller's chat, calls recorded per chat, limits (time, output, at once per role, project and chat, tokens and cost per day, per-call use reported), `init`, `ping`, `status`, `result`, `stop`, `discard`. Checked with 17 tests against a fake agent, and once end to end with real goose agents and a chat receiving the message.
+- **Done:** roles from `agents.toml`, calls with work copies and landing, background calls with a message to the caller's chat, calls recorded per chat, limits (time, output, at once per role, project and chat, tokens and cost per day, per-call use reported), `init`, `ping`, `status`, `result`, `stop`, `discard`. `init` presets. Checked with 18 tests against a fake agent, and once end to end with real goose agents and a chat receiving the message.
 - **Next:** adopt it in a first project; a way for chats that are not goose-native to learn their own id; stop a call from outside the command line.
 - **Open questions:** none.

@@ -16,22 +16,16 @@ max_running_per_chat = 2   # calls at the same time started by one chat (0: no l
 tokens_per_day = 0         # no new call once today's ended calls have used this many tokens (0: no limit)
 cost_per_day = 0           # likewise for the cost the agents report (0: no limit)
 
-[roles.builder]
+# A role is a name of your choice with a command and a way of working. Add as many as you need.
+[roles.worker]
 # {request} is replaced by the request text. The output format lets the tool read the answer, the
 # model and the tokens used; a command that prints plain text works too.
 command = "goose run --no-session --output-format stream-json -t {request}"
-instructions = "docs/roles/builder.md"
-copy = "branch"            # works in its own copy and branch; clean work is landed in the main folder
+instructions = ""          # optional: a file the agent is told to read first, for example docs/roles/worker.md
+copy = "none"              # none: works in this folder; snapshot: in its own copy, removed afterwards;
+                           # branch: in its own copy and branch, clean work is merged back (needs git)
 timeout = 3600             # seconds
-max_running = 1
+max_running = 1            # calls of this role at the same time
 max_output_kb = 2000       # stopped when it has written more than this (a model repeating itself)
 max_tokens = 0             # reported at the end when exceeded (0: no limit)
-
-[roles.reviewer]
-command = "goose run --no-session --output-format stream-json -t {request}"
-instructions = "docs/roles/reviewer.md"
-copy = "snapshot"          # reads a fixed copy; the copy is removed afterwards
-timeout = 1800
-max_running = 1
-max_output_kb = 1000
-save = "docs/reviews"      # each answer is saved unchanged as a file here
+save = ""                  # optional: folder in which each answer is saved as a file

@@ -4,7 +4,7 @@ Nothing here knows about a particular project. A project describes its roles and
 `agents.toml` (see `settings.py`) and uses the command `goose-agents` (see `cli.py`), or the functions:
 
     settings = Settings.load(root)
-    answer, facts = run_call(settings, "builder", "task", request_text, timeout=3600, chat=settings.caller_chat())
+    answer, facts = run_call(settings, "worker", "task", request_text, timeout=3600, chat=settings.caller_chat())
 
 - `settings.py`: the project's description: roles, limits, where the records go; per-machine values from `.env`.
 - `runner.py`: runs one call: starts the process, writes the transcript while it runs, stops it at the

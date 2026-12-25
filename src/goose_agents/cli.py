@@ -1,6 +1,7 @@
 """The command `goose-agents`: start an agent in a role, record the call, and report what the repository shows.
 
-  goose-agents init                 write a starting agents.toml and role files into this folder
+  goose-agents init [--preset NAME] write a starting agents.toml into this folder; with a preset, a set of
+                                    roles for a kind of work and their role files (code: builder, reviewer)
   goose-agents roles                the roles of this project and how each is set up
   goose-agents ping [ROLE ...]      test that the roles start; nothing is saved
   goose-agents call ROLE FILE       give the role one request; FILE holds the text, - reads stdin
@@ -351,17 +352,28 @@ def cmd_discard(args):
     return 0
 
 
+def presets():
+    return sorted(p.name for p in (TEMPLATES / "presets").iterdir() if p.is_dir())
+
+
 def cmd_init(args):
+    """Write a starting agents.toml: one neutral role, or with --preset a set of roles for a kind of work
+    together with their role files. Existing files are never overwritten."""
     root = Path(args.project or os.getcwd()).resolve()
+    if args.preset and args.preset not in presets():
+        print(f"There is no preset {args.preset!r}. Presets: {', '.join(presets())}", file=sys.stderr)
+        return 2
+    source = TEMPLATES / "presets" / args.preset if args.preset else TEMPLATES
     made = []
-    for source, target in ((TEMPLATES / CONFIG, root / CONFIG), *((p, root / "docs" / "roles" / p.name) for p in sorted((TEMPLATES / "roles").glob("*.md")))):
+    for file, target in ((source / CONFIG, root / CONFIG), *((p, root / "docs" / "roles" / p.name) for p in sorted((source / "roles").glob("*.md")))):
         if target.exists():
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
+        shutil.copyfile(file, target)
         made.append(str(target.relative_to(root)))
     print("Written: " + ", ".join(made) if made else "Nothing written: the files exist already.")
-    print(f"Next: set the commands in {CONFIG} (or <ROLE>_CMD in .env), keep the log folder out of git, then run `goose-agents ping`.")
+    print(f"Next: name your roles and set their commands in {CONFIG} (or <ROLE>_CMD in .env), keep the log folder out of git, "
+          f"then run `goose-agents ping`." + ("" if args.preset else f" Ready-made sets of roles: `goose-agents init --preset NAME` ({', '.join(presets())})."))
     return 0
 
 
@@ -369,7 +381,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="goose-agents", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--project", help="the project's folder (default: the nearest folder at or above this one with agents.toml)")
     sub = p.add_subparsers(dest="command", required=True)
-    sub.add_parser("init").set_defaults(run=cmd_init)
+    s = sub.add_parser("init"); s.add_argument("--preset", help="a ready-made set of roles, for example: code"); s.set_defaults(run=cmd_init)
     sub.add_parser("roles").set_defaults(run=cmd_roles)
     s = sub.add_parser("ping"); s.add_argument("roles", nargs="*"); s.set_defaults(run=cmd_ping)
     s = sub.add_parser("call")

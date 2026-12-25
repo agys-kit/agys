@@ -1,11 +1,11 @@
 # goose-agents
 
-Lets a chat hand work to other agents and get back what really happened. A chat (the caller, usually an
-"orchestrator") starts an agent in a role such as builder or reviewer; the tool runs it as a separate
-process, records the call, and reports facts it observed itself: exit code, duration, commits, files
+Lets a chat hand work to other agents and get back what really happened. A chat (the caller) starts an
+agent in a role; the tool runs it as a separate process, records the call, and reports facts it observed itself: exit code, duration, commits, files
 left uncommitted, tokens used.
 
-It knows nothing about any particular project. A project describes its roles in `agents.toml`.
+It knows nothing about any particular project or kind of work. Roles are names you choose: a project
+describes them in `agents.toml`. Ready-made sets of roles are available as presets (see below).
 
 ## Install
 
@@ -13,18 +13,18 @@ Python 3.11 or newer, no dependencies. In the project that should use it:
 
 ```
 pip install -e <path to this repository>     # into the project's virtual environment
-goose-agents init                            # writes agents.toml and docs/roles/*.md
+goose-agents init                            # writes agents.toml with one neutral role, `worker`
 ```
 
-Then set the command of each role in `agents.toml`, keep the log folder (`results/agents`) out of git,
+Then name your roles and set the command of each in `agents.toml`, keep the log folder (`results/agents`) out of git,
 and run `goose-agents ping` to check that every role starts.
 
 ## Use
 
 ```
-goose-agents call builder task.md             # wait for the builder and print its answer and the facts
-goose-agents call builder task.md --detach    # run in the background; the chat is told when it ends
-goose-agents call reviewer q.md --kind review # --kind is a word for what the call is
+goose-agents call worker task.md              # wait for the agent and print its answer and the facts
+goose-agents call worker task.md --detach     # run in the background; the chat is told when it ends
+goose-agents call worker q.md --kind review   # --kind is a word for what the call is
 goose-agents status                           # what runs, today's use, copies left behind
 goose-agents result [ID]                      # outcome of a background call, or its latest lines
 goose-agents stop [ID]                        # stop a running call
@@ -48,6 +48,15 @@ of working:
 
 So several agents can run at once without disturbing each other or the caller. A started agent cannot
 start agents itself.
+
+## Presets
+
+`goose-agents init --preset NAME` writes a set of roles for one kind of work, with a role file for each,
+instead of the neutral start. They are examples to edit, not part of how the tool works.
+
+- `code`: for software work in a git repository. A `builder` that works on its own branch and is merged
+  when clean, a `reviewer` that reads a snapshot and whose answers are saved, and a role file for the
+  `orchestrator` chat that directs them.
 
 ## Calls belong to a chat
 
