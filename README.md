@@ -71,8 +71,8 @@ and `agentsRunning`: how many calls of that chat still run, so the receiver know
 ## Limits
 
 - **Time:** `timeout` per role; the agent is stopped when it is reached.
-- **Output:** `max_output_kb` per role; an agent that has written more is stopped. This catches a model
-  that repeats itself.
+- **Output:** `max_output_kb` per role; an agent whose model has written more text than that is stopped.
+  This catches a model that repeats itself. What tools return to the model does not count.
 - **At once:** `max_running` per role, and under `[limits]` `max_running` for the project and
   `max_running_per_chat` for one chat. A call beyond a limit is refused.
 - **Per day:** `tokens_per_day` and `cost_per_day` under `[limits]`. Once the calls that ended today

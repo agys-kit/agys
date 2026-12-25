@@ -39,6 +39,8 @@ All paths in this file are relative to the repository root.
 - Tokens and cost arrive only in the last line, so per-call token limits can only be reported, not enforced while the call runs. The output limit is enforced while it runs.
 - goose 1.64.0 sets `AGENT_SESSION_ID` to the chat's id for shell commands of a goose-native chat (checked with an e-INFRA model). It is not set for commands run by Claude Code through goose; such callers pass `--chat`.
 - A started agent gets `GOOSE_AGENTS_ROLE`, `GOOSE_AGENTS_CALL` and `GOOSE_AGENTS_CHAT` (the caller's chat) in its environment; with `GOOSE_AGENTS_ROLE` set, `call` and `ping` refuse to run.
+- `call --detach` returns only when the call has a start record or was refused (at most 20 s), so calls started in a row count each other against the limits, and a refusal is the command's own exit code 2, without a message to the chat.
+- The output limit counts the model's text and plain output lines. goose's `stream-json` also carries what tools returned (a 60,000-character file read costs about 200 kB of output); counting that stopped healthy agents in the first real use.
 - `result` read in the first moment after a call ended can show a result file that is not complete yet.
 
 ## Do not touch
@@ -48,6 +50,6 @@ All paths in this file are relative to the repository root.
 ## Status
 
 - **Last updated:** 2026-12-25
-- **Done:** roles from `agents.toml`, calls with work copies and landing, background calls with a message to the caller's chat, calls recorded per chat, limits (time, output, at once per role, project and chat, tokens and cost per day, per-call use reported), `init`, `ping`, `status`, `result`, `stop`, `discard`. `init` presets. Checked with 18 tests against a fake agent, and once end to end with real goose agents and a chat receiving the message.
+- **Done:** roles from `agents.toml`, calls with work copies and landing, background calls with a message to the caller's chat, calls recorded per chat, limits (time, output, at once per role, project and chat, tokens and cost per day, per-call use reported), `init`, `ping`, `status`, `result`, `stop`, `discard`. `init` presets. Checked with 20 tests against a fake agent, and once end to end with real goose agents and a chat receiving the message.
 - **Next:** adopt it in a first project; a way for chats that are not goose-native to learn their own id; stop a call from outside the command line.
 - **Open questions:** none.

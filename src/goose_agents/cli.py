@@ -39,6 +39,8 @@ from .settings import CHAT_ENV, CONFIG, Settings, find_root
 TEMPLATES = Path(__file__).parent / "templates"
 PING = ("Connection test only, not a task. Do not read or change files. Reply with one line: READY, and nothing else.")
 PING_TIMEOUT = 180
+DETACH_WAIT = 20   # seconds `call --detach` waits to see whether the call started
+BORN = time.time()
 
 
 class NotStarted(SystemExit):
@@ -159,6 +161,15 @@ def detach(settings, args, role, kind, chat):
         kept.write_text(args.request_text)
         argv[argv.index("-")] = str(kept)
     result = start_detached(settings, argv, call_id)
+    # Wait until the call has really started (or was refused), so that the caller hears the truth and
+    # calls started one after another count each other against the limits.
+    for _ in range(int(DETACH_WAIT / 0.1)):
+        if started(settings, call_id) or ended(settings, call_id):
+            break
+        time.sleep(0.1)
+    refused = next((c.get("not_started") for c in read_calls(settings) if c["id"] == call_id and c.get("not_started")), None)
+    if refused:
+        not_started(refused)
     print(f"Started in the background: {call_id}\nIts outcome will be in {result}; a message is sent to the chat when it ends "
           f"({'chat ' + chat if chat else 'chat not known'}).\nLook with `goose-agents result {call_id}`, stop with `goose-agents stop {call_id}`.")
     return True
@@ -255,7 +266,8 @@ def failed(settings, args, role, kind, call_id, copy, branch, chat, e):
         kept = f" Its copy and the branch {branch} are kept." if keep else ""
         text = f"The {role.name} call {call_id} ran but the command failed afterwards: {why}.{kept} Read {where}"
     print(text)
-    tell(settings, args, chat, call_id, role.name, text)
+    if ran or time.time() - BORN > DETACH_WAIT:   # a call refused at once was reported by the command that started it
+        tell(settings, args, chat, call_id, role.name, text)
     raise SystemExit(3 if ran else 2)
 
 

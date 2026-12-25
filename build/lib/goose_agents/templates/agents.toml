@@ -1,0 +1,31 @@
+# Agents of this project, for the command `goose-agents`.
+# What differs between machines goes into .env instead (not committed):
+#   <ROLE>_CMD     the command that starts a role, when it should differ from `command` below
+#   NOTIFY_URL     where the one-line message is sent when a background call ends
+#   NOTIFY_TOKEN   secret for that address
+
+# Transcripts, results and the list of calls. Keep this folder out of git.
+log_dir = "results/agents"
+
+# Paths that git does not track but an agent needs; linked into every copy of the repository.
+share = [".env"]
+
+[limits]
+max_running = 2            # calls at the same time in this project (0: no limit)
+max_running_per_chat = 2   # calls at the same time started by one chat (0: no limit)
+tokens_per_day = 0         # no new call once today's ended calls have used this many tokens (0: no limit)
+cost_per_day = 0           # likewise for the cost the agents report (0: no limit)
+
+# A role is a name of your choice with a command and a way of working. Add as many as you need.
+[roles.worker]
+# {request} is replaced by the request text. The output format lets the tool read the answer, the
+# model and the tokens used; a command that prints plain text works too.
+command = "goose run --no-session --output-format stream-json -t {request}"
+instructions = ""          # optional: a file the agent is told to read first, for example docs/roles/worker.md
+copy = "none"              # none: works in this folder; snapshot: in its own copy, removed afterwards;
+                           # branch: in its own copy and branch, clean work is merged back (needs git)
+timeout = 3600             # seconds
+max_running = 1            # calls of this role at the same time
+max_output_kb = 2000       # stopped when it has written more than this (a model repeating itself)
+max_tokens = 0             # reported at the end when exceeded (0: no limit)
+save = ""                  # optional: folder in which each answer is saved as a file

@@ -37,7 +37,8 @@ def tool_lines(message):
             out.append(f"\n> tool: {call.get('name', '?')} {args if args != '{}' else ''}".rstrip() + "\n")
         elif kind == "toolResponse":
             result = (part.get("toolResult") or {}).get("value") or {}
-            text = "\n".join(c.get("text", "") for c in result.get("content", []) if c.get("type") == "text")
+            content = result.get("content", []) if isinstance(result, dict) else []   # anything else: shown as empty
+            text = "\n".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
             if len(text) > 4000:
                 text = text[:2000] + f"\n… ({len(text) - 4000} characters left out) …\n" + text[-2000:]
             out.append("\n".join("> " + l for l in text.splitlines()) + "\n")
@@ -58,8 +59,9 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
     that closes its output and then exits on its own is not signalled: it is waited for, and its exit code is recorded.
     `cwd` is the folder the agent works in (default: the project root), for example a copy made with
     `copies.make_copy`; commits and uncommitted files are then read there. `extra_env` is added to its environment.
-    `chat` is the chat the call belongs to; it is written into both records. With `max_output_kb`, an agent that
-    has written more than that is stopped (a model repeating itself would otherwise run to its time limit).
+    `chat` is the chat the call belongs to; it is written into both records. With `max_output_kb`, an agent whose
+    model has written more text than that is stopped (a model repeating itself would otherwise run to its time
+    limit). Text counts, and plain output lines; what tools returned to the model does not.
     `label` is recorded as the call's request in place of the full text (the caller's own words, without the
     introduction every request of the role starts with).
     """
@@ -114,7 +116,6 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
 
             # Output that is not UTF-8 is read with a replacement sign, so that reading cannot fail on it.
             for line in proc.stdout:
-                written += len(line)
                 if max_output_kb and written > max_output_kb * 1024 and not why["over_output"]:
                     end_it("over_output")()
                 try:
@@ -126,6 +127,7 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
                     texts = [p.get("text", "") for p in message.get("content", []) if p.get("type") == "text"]
                     if message.get("role") == "assistant" and texts:
                         said.extend(texts)
+                        written += sum(len(t) for t in texts)   # what the model wrote, not what its tools returned
                         model = ((message.get("metadata") or {}).get("inference") or {}).get("requestedModel") or model
                     tools = tool_lines(message)
                     if tools:
@@ -134,6 +136,7 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
                 elif isinstance(item, dict) and item.get("type") == "complete":
                     tokens, cost = item.get("total_tokens"), item.get("cost_usd")
                 elif line.strip():
+                    written += len(line)
                     plain.append(line)
                     log.write(line)
                 log.flush()

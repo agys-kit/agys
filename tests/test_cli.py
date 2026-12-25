@@ -254,6 +254,25 @@ class Limits(Base):
         self.assertTrue(self.ends()[0]["over_output"])
 
 
+class Fixes(Base):
+    def test_tool_results_do_not_count_as_output_but_model_text_does(self):
+        r = self.call("talker", "toolnoise 400")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = self.call("talker", "babble 400 sleep 30", "--kind", "b")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("STOPPED AT THE OUTPUT LIMIT", r.stdout)
+
+    def test_background_calls_started_in_a_row_respect_the_limit(self):
+        first = self.call("builder", "sleep 3", "--detach", "--chat", "chat_A")
+        second = self.call("builder", "sleep 3", "--detach", "--chat", "chat_A")   # at once, no pause
+        self.assertEqual((first.returncode, second.returncode), (0, 2), second.stdout + second.stderr)
+        self.assertIn("only 1 builder may run at a time", second.stderr)
+        self.wait_ends(1)
+        time.sleep(1)
+        self.assertEqual(len(Received.got), 1)   # the refused call sent no message of its own
+        self.assertEqual(len([r for r in self.records() if r["event"] == "start"]), 1)   # the second never got that far
+
+
 class Setup(unittest.TestCase):
     def run_in(self, d, *a):
         env = {**os.environ, "PYTHONPATH": str(SRC), "WORKER_CMD": FAKE, "BUILDER_CMD": FAKE, "REVIEWER_CMD": FAKE}

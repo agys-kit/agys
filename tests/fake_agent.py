@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stands in for an agent in the tests. The request says what to do, one word per action:
-commit (make a commit), dirty (leave a file uncommitted), sleep N, flood N (write N kB), fail, tokens N."""
+commit (make a commit), dirty (leave a file uncommitted), sleep N, flood N (write N kB of plain lines),
+babble N (N kB of model text), toolnoise N (N kB of tool results), fail, tokens N."""
 import json
 import os
 import subprocess
@@ -32,6 +33,13 @@ if "dirty" in words:
 if "flood" in words:
     for _ in range(after("flood", 1)):
         print("x" * 1023, flush=True)
+        time.sleep(0.002)
+if "toolnoise" in words:   # what a tool returned to the model: not the model's own writing
+    for _ in range(after("toolnoise", 1)):
+        print(json.dumps({"type": "message", "message": {"role": "user", "content": [{"type": "toolResponse", "id": "t", "toolResult": {"status": "success", "value": {"content": [{"type": "text", "text": "y" * 1000}]}}}]}}), flush=True)
+if "babble" in words:      # a model repeating itself
+    for _ in range(after("babble", 1)):
+        say("again " * 170)
         time.sleep(0.002)
 if "sleep" in words:
     time.sleep(after("sleep", 1))
