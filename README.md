@@ -24,14 +24,14 @@ and run `agys ping` to check that every role starts.
 ## Use
 
 ```
-agys call worker task.md   # wait for the agent and print its answer and the facts
-agys call worker task.md --detach   # run in the background; the chat is told when it ends
+agys call worker task.md              # wait for the agent and print its answer and the facts
+agys call worker task.md --detach     # run in the background; the chat is told when it ends
 agys call worker q.md --kind review   # --kind is a word for what the call is
-agys status   # what runs, today's use, copies left behind
-agys result [ID]   # outcome of a background call, or its latest lines
-agys stop [ID]   # stop a running call
-agys discard ID   # remove the copy and branch a failed call left behind
-agys roles   # how each role is set up
+agys status                           # what runs, today's use, copies left behind
+agys result [ID]                      # outcome of a background call, or its latest lines
+agys stop [ID]                        # stop a running call
+agys discard ID                       # remove the copy and branch a failed call left behind
+agys roles                            # how each role is set up
 ```
 
 The request is a text file (`-` reads standard input). Exit code: 0 done, 2 not started, 3 the agent
