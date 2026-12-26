@@ -1,21 +1,21 @@
-"""The command `goose-agents`: start an agent in a role, record the call, and report what the repository shows.
+"""The command `agys`: start an agent in a role, record the call, and report what the repository shows.
 
-  goose-agents init [--preset NAME] write a starting agents.toml into this folder; with a preset, a set of
+  agys init [--preset NAME] write a starting agents.toml into this folder; with a preset, a set of
                                     roles for a kind of work and their role files (code: builder, reviewer)
-  goose-agents roles                the roles of this project and how each is set up
-  goose-agents ping [ROLE ...]      test that the roles start; nothing is saved
-  goose-agents call ROLE FILE       give the role one request; FILE holds the text, - reads stdin
-  goose-agents status               running calls, today's use, copies left behind
-  goose-agents result [ID]          the outcome of a call started with --detach (default: the newest);
+  agys roles                the roles of this project and how each is set up
+  agys ping [ROLE ...]      test that the roles start; nothing is saved
+  agys call ROLE FILE       give the role one request; FILE holds the text, - reads stdin
+  agys status               running calls, today's use, copies left behind
+  agys result [ID]          the outcome of a call started with --detach (default: the newest);
                                     while it is still running, the end of its transcript
-  goose-agents stop [ID]            stop a running call and record it as stopped
-  goose-agents discard ID           remove the copy and the branch that a call left behind
+  agys stop [ID]            stop a running call and record it as stopped
+  agys discard ID           remove the copy and the branch that a call left behind
 
 `call` takes --detach: the call then runs as a process of its own and the command returns at once. When
 the call ends, its outcome is in <log_dir>/<call>.result.md and a one-line message is sent to the chat
 that started it (NOTIFY_URL in .env), so nobody has to wait or poll.
 
-Each call belongs to a chat: the one given with --chat, else GOOSE_AGENTS_CHAT, else the chat goose
+Each call belongs to a chat: the one given with --chat, else AGYS_CHAT, else the chat goose
 names for commands it runs (AGENT_SESSION_ID). Without any of these the call is recorded without a chat.
 
 Exit code: 0 done, 2 not started, 3 the agent failed, timed out, was stopped, or its work did not land.
@@ -59,7 +59,7 @@ def not_started(why):
 def load(args):
     root = Path(args.project).resolve() if args.project else find_root()
     if not root or not (root / CONFIG).is_file():
-        print(f"No {CONFIG} found here or above. Run `goose-agents init` in the project's folder.", file=sys.stderr)
+        print(f"No {CONFIG} found here or above. Run `agys init` in the project's folder.", file=sys.stderr)
         raise SystemExit(2)
     try:
         return Settings.load(root)
@@ -99,7 +99,7 @@ def used(facts):
 
 
 def print_facts(facts, extra=()):
-    print("\n---- recorded by goose-agents (not written by the agent) ----")
+    print("\n---- recorded by agys (not written by the agent) ----")
     print(f"call: {facts['id']}, {facts['seconds']} s, exit code {facts['exit']}, {how_it_ended(facts)}"
           + (f", model requested {facts['model']}" if facts.get("model") else "") + (f", {used(facts)}" if used(facts) else ""))
     print(f"chat: {facts.get('chat') or 'not known'}")
@@ -153,7 +153,7 @@ def detach(settings, args, role, kind, chat):
     if not args.detach:
         return False
     call_id = new_call_id(role, kind)
-    argv = [sys.executable, "-m", "goose_agents", "--project", str(settings.root), "call", role, args.file, "--kind", kind,
+    argv = [sys.executable, "-m", "agys", "--project", str(settings.root), "call", role, args.file, "--kind", kind,
             "--call-id", call_id, "--detached-run"] + (["--timeout", str(args.timeout)] if args.timeout else []) + (["--chat", chat] if chat else [])
     if args.file == "-":  # the text cannot be read from stdin later: keep it next to the records
         settings.log_dir.mkdir(parents=True, exist_ok=True)
@@ -171,7 +171,7 @@ def detach(settings, args, role, kind, chat):
     if refused:
         not_started(refused)
     print(f"Started in the background: {call_id}\nIts outcome will be in {result}; a message is sent to the chat when it ends "
-          f"({'chat ' + chat if chat else 'chat not known'}).\nLook with `goose-agents result {call_id}`, stop with `goose-agents stop {call_id}`.")
+          f"({'chat ' + chat if chat else 'chat not known'}).\nLook with `agys result {call_id}`, stop with `agys stop {call_id}`.")
     return True
 
 
@@ -224,7 +224,7 @@ def cmd_call(args):
         else:
             landed = False
             extra.append(f"NOT LANDED, because the call did not finish cleanly. Its commits are on branch {branch} and its copy is kept in "
-                         f"{rel(settings, copy)}. Look at it, then land it by hand or remove it with `goose-agents discard {call_id}`.")
+                         f"{rel(settings, copy)}. Look at it, then land it by hand or remove it with `agys discard {call_id}`.")
     elif role.copy == "snapshot":
         remove_copy(settings, copy)
     if role.save and ok(facts) and answer.strip():
@@ -315,7 +315,7 @@ def cmd_status(args):
         print(f"  {c['id']} ({c['role']}, started {c['t']}, chat {c.get('chat') or 'not known'}{', THIS CHAT' if chat and c.get('chat') == chat else ''})")
     lost = [c for c in open_calls(settings) if not c["running"]]
     for c in lost:
-        print(f"  {c['id']}: its process is gone without an end record; close it with `goose-agents stop {c['id']}`")
+        print(f"  {c['id']}: its process is gone without an end record; close it with `agys stop {c['id']}`")
     tokens, cost = limits.used_today(settings)
     lim = settings.limits
     print(f"used today by ended calls: {tokens:,} tokens" + (f" of {lim['tokens_per_day']:,}" if lim.get("tokens_per_day") else "")
@@ -385,12 +385,12 @@ def cmd_init(args):
         made.append(str(target.relative_to(root)))
     print("Written: " + ", ".join(made) if made else "Nothing written: the files exist already.")
     print(f"Next: name your roles and set their commands in {CONFIG} (or <ROLE>_CMD in .env), keep the log folder out of git, "
-          f"then run `goose-agents ping`." + ("" if args.preset else f" Ready-made sets of roles: `goose-agents init --preset NAME` ({', '.join(presets())})."))
+          f"then run `agys ping`." + ("" if args.preset else f" Ready-made sets of roles: `agys init --preset NAME` ({', '.join(presets())})."))
     return 0
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="goose-agents", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(prog="agys", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--project", help="the project's folder (default: the nearest folder at or above this one with agents.toml)")
     sub = p.add_subparsers(dest="command", required=True)
     s = sub.add_parser("init"); s.add_argument("--preset", help="a ready-made set of roles, for example: code"); s.set_defaults(run=cmd_init)

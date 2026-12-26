@@ -11,9 +11,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 CONFIG = "agents.toml"
-ROLE_ENV = "GOOSE_AGENTS_ROLE"   # set for a started agent, so it cannot start agents itself
-CHAT_ENV = "GOOSE_AGENTS_CHAT"   # the chat a call belongs to, when the caller names it
-CALL_ENV = "GOOSE_AGENTS_CALL"   # the id of the call an agent was started for
+ROLE_ENV = "AGYS_ROLE"   # set for a started agent, so it cannot start agents itself
+CHAT_ENV = "AGYS_CHAT"   # the chat a call belongs to, when the caller names it
+CALL_ENV = "AGYS_CALL"   # the id of the call an agent was started for
 SESSION_ENV = "AGENT_SESSION_ID"  # goose sets this for commands that a chat runs
 COPY_MODES = ("branch", "snapshot", "none")
 
@@ -113,5 +113,5 @@ class Settings:
         return os.environ.get(self.role_env, "")
 
     def caller_chat(self, named=None):
-        """The chat a call belongs to: the one named, else GOOSE_AGENTS_CHAT, else the chat goose says this command runs in."""
+        """The chat a call belongs to: the one named, else AGYS_CHAT, else the chat goose says this command runs in."""
         return named or os.environ.get(CHAT_ENV) or os.environ.get(SESSION_ENV) or None

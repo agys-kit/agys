@@ -1,7 +1,7 @@
 """Start other agents as separate processes, record every call, and tell the caller's chat when one ends.
 
 Nothing here knows about a particular project. A project describes its roles and limits in
-`agents.toml` (see `settings.py`) and uses the command `goose-agents` (see `cli.py`), or the functions:
+`agents.toml` (see `settings.py`) and uses the command `agys` (see `cli.py`), or the functions:
 
     settings = Settings.load(root)
     answer, facts = run_call(settings, "worker", "task", request_text, timeout=3600, chat=settings.caller_chat())

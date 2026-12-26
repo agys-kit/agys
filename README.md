@@ -1,4 +1,4 @@
-# goose-agents
+# agys
 
 Lets a chat hand work to other agents and get back what really happened. A chat (the caller) starts an
 agent in a role; the tool runs it as a separate process, records the call, and reports facts it observed itself: exit code, duration, commits, files
@@ -12,24 +12,26 @@ describes them in `agents.toml`. Ready-made sets of roles are available as prese
 Python 3.11 or newer, no dependencies. In the project that should use it:
 
 ```
-pip install -e <path to this repository>     # into the project's virtual environment
-goose-agents init                            # writes agents.toml with one neutral role, `worker`
+pip install git+https://github.com/agys-kit/agys     # into the project's virtual environment
+agys init   # writes agents.toml with one neutral role, `worker`
 ```
 
+To work on the tool itself, clone it and install the clone with `pip install -e <path>`.
+
 Then name your roles and set the command of each in `agents.toml`, keep the log folder (`results/agents`) out of git,
-and run `goose-agents ping` to check that every role starts.
+and run `agys ping` to check that every role starts.
 
 ## Use
 
 ```
-goose-agents call worker task.md              # wait for the agent and print its answer and the facts
-goose-agents call worker task.md --detach     # run in the background; the chat is told when it ends
-goose-agents call worker q.md --kind review   # --kind is a word for what the call is
-goose-agents status                           # what runs, today's use, copies left behind
-goose-agents result [ID]                      # outcome of a background call, or its latest lines
-goose-agents stop [ID]                        # stop a running call
-goose-agents discard ID                       # remove the copy and branch a failed call left behind
-goose-agents roles                            # how each role is set up
+agys call worker task.md   # wait for the agent and print its answer and the facts
+agys call worker task.md --detach   # run in the background; the chat is told when it ends
+agys call worker q.md --kind review   # --kind is a word for what the call is
+agys status   # what runs, today's use, copies left behind
+agys result [ID]   # outcome of a background call, or its latest lines
+agys stop [ID]   # stop a running call
+agys discard ID   # remove the copy and branch a failed call left behind
+agys roles   # how each role is set up
 ```
 
 The request is a text file (`-` reads standard input). Exit code: 0 done, 2 not started, 3 the agent
@@ -52,7 +54,7 @@ start agents itself.
 
 ## Presets
 
-`goose-agents init --preset NAME` writes a set of roles for one kind of work, with a role file for each,
+`agys init --preset NAME` writes a set of roles for one kind of work, with a role file for each,
 instead of the neutral start. They are examples to edit, not part of how the tool works.
 
 - `code`: for software work in a git repository. A `builder` that works on its own branch and is merged
@@ -62,7 +64,7 @@ instead of the neutral start. They are examples to edit, not part of how the too
 ## Calls belong to a chat
 
 Every call records the chat that started it, and the message at the end of a background call goes to
-that chat. The chat is taken from `--chat`, else from `GOOSE_AGENTS_CHAT`, else from `AGENT_SESSION_ID`,
+that chat. The chat is taken from `--chat`, else from `AGYS_CHAT`, else from `AGENT_SESSION_ID`,
 which goose sets for commands a chat runs. When none is set (for example when the caller is not a
 goose-native chat), the call is recorded without a chat; pass `--chat` in that case.
 
@@ -91,3 +93,7 @@ running when it has a start line, no end line, and the process in `pid` is alive
 ## Tests
 
 `python -m unittest discover tests` runs the checks against a fake agent in a throwaway repository.
+
+## About
+
+agys (say "AG-is", from "agent system") is a personal tool, shared as it is. MIT licence, see `LICENSE`.

@@ -78,9 +78,9 @@ class Base(unittest.TestCase):
         return subprocess.run(["git", *args], cwd=self.root, capture_output=True, text=True, check=True).stdout.strip()
 
     def run_cli(self, *args, text=None, env=None, cwd=None):
-        e = {k: v for k, v in os.environ.items() if k not in ("AGENT_SESSION_ID", "GOOSE_AGENTS_ROLE", "GOOSE_AGENTS_CHAT", "GOOSE_AGENTS_CALL")}
+        e = {k: v for k, v in os.environ.items() if k not in ("AGENT_SESSION_ID", "AGYS_ROLE", "AGYS_CHAT", "AGYS_CALL")}
         e.update({"PYTHONPATH": str(SRC), **(env or {})})
-        return subprocess.run([sys.executable, "-m", "goose_agents", *args], cwd=cwd or self.root, input=text, capture_output=True, text=True, env=e)
+        return subprocess.run([sys.executable, "-m", "agys", *args], cwd=cwd or self.root, input=text, capture_output=True, text=True, env=e)
 
     def call(self, role, text, *args, env=None):
         return self.run_cli("call", role, "-", *args, text=text, env=env)
@@ -112,14 +112,14 @@ class Calls(Base):
         self.assertEqual(Received.got, [])  # no message for a call that was waited for
 
     def test_named_chat_wins_and_none_is_recorded_as_unknown(self):
-        self.call("helper", "a", "--chat", "named", env={"AGENT_SESSION_ID": "chat_7", "GOOSE_AGENTS_CHAT": "from_env"})
-        self.call("helper", "b", "--kind", "second", env={"AGENT_SESSION_ID": "chat_7", "GOOSE_AGENTS_CHAT": "from_env"})
+        self.call("helper", "a", "--chat", "named", env={"AGENT_SESSION_ID": "chat_7", "AGYS_CHAT": "from_env"})
+        self.call("helper", "b", "--kind", "second", env={"AGENT_SESSION_ID": "chat_7", "AGYS_CHAT": "from_env"})
         r = self.call("helper", "c", "--kind", "third")
         self.assertEqual([e["chat"] for e in self.ends()], ["named", "from_env", None])
         self.assertIn("chat: not known", r.stdout)
 
     def test_an_agent_cannot_start_agents(self):
-        r = self.call("helper", "x", env={"GOOSE_AGENTS_ROLE": "builder"})
+        r = self.call("helper", "x", env={"AGYS_ROLE": "builder"})
         self.assertEqual(r.returncode, 2)
         self.assertIn("cannot start agents", r.stderr)
         self.assertEqual(self.records(), [])
@@ -129,7 +129,7 @@ class Calls(Base):
         with tempfile.TemporaryDirectory() as d:
             r = self.run_cli("status", cwd=d)
             self.assertEqual(r.returncode, 2)
-            self.assertIn("goose-agents init", r.stderr)
+            self.assertIn("agys init", r.stderr)
 
     def test_request_names_the_role_file(self):
         self.call("builder", "say hello")
@@ -195,7 +195,7 @@ class Background(Base):
         self.assertEqual(m["callId"], self.ends()[0]["id"])
         self.assertIn("has ended: finished", m["text"])
         out = self.run_cli("result").stdout
-        self.assertIn("recorded by goose-agents", out)
+        self.assertIn("recorded by agys", out)
         self.assertIn("message to the chat: sent", out)
 
     def test_message_says_how_many_of_the_chat_still_run(self):
@@ -286,7 +286,7 @@ class LongRequests(Base):
 class Setup(unittest.TestCase):
     def run_in(self, d, *a):
         env = {**os.environ, "PYTHONPATH": str(SRC), "WORKER_CMD": FAKE, "BUILDER_CMD": FAKE, "REVIEWER_CMD": FAKE}
-        return subprocess.run([sys.executable, "-m", "goose_agents", *a], cwd=d, capture_output=True, text=True, env=env)
+        return subprocess.run([sys.executable, "-m", "agys", *a], cwd=d, capture_output=True, text=True, env=env)
 
     def test_init_names_no_particular_roles(self):
         with tempfile.TemporaryDirectory() as d:

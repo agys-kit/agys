@@ -1,5 +1,0 @@
-Metadata-Version: 2.4
-Name: goose-agents
-Version: 0.1.0
-Summary: Start other agents from a chat, record every call, and report what the repository shows
-Requires-Python: >=3.11

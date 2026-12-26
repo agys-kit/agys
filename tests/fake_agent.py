@@ -24,7 +24,7 @@ def after(word, default):
 if "PING" in request or "Connection test" in request:
     say("READY")
 if "commit" in words:
-    name = f"made-{os.environ.get('GOOSE_AGENTS_CALL', 'x')}.txt"
+    name = f"made-{os.environ.get('AGYS_CALL', 'x')}.txt"
     open(name, "w").write("work\n")
     subprocess.run(["git", "add", name], check=True)
     subprocess.run(["git", "commit", "-q", "-m", "Add work of the fake agent"], check=True)
@@ -45,6 +45,6 @@ if "sleep" in words:
     time.sleep(after("sleep", 1))
 if "count" in words:
     say(f"words={sum(w == 'word' for w in words) + 1}")
-say(f"done role={os.environ.get('GOOSE_AGENTS_ROLE')} chat={os.environ.get('GOOSE_AGENTS_CHAT')} cwd={os.path.basename(os.getcwd())}")
+say(f"done role={os.environ.get('AGYS_ROLE')} chat={os.environ.get('AGYS_CHAT')} cwd={os.path.basename(os.getcwd())}")
 print(json.dumps({"type": "complete", "total_tokens": after("tokens", 1000), "cost_usd": 0.5}), flush=True)
 sys.exit(1 if "fail" in words else 0)

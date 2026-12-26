@@ -93,7 +93,7 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
             record(settings, dict(id=call_id, event="start", role=role, kind=kind, t=started, head=head_before[:7],
                                   request=(label or request).strip()[:400], transcript=transcript, pid=os.getpid(), agent_pid=proc.pid,
                                   cwd=str(cwd.relative_to(settings.root)) if cwd != settings.root else ".", chat=chat))
-            print(f"[goose-agents] {role} started ({kind}); transcript: {transcript}", file=sys.stderr, flush=True)
+            print(f"[agys] {role} started ({kind}); transcript: {transcript}", file=sys.stderr, flush=True)
 
             def end_it(reason):
                 def handler(*_):
@@ -147,7 +147,7 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
             flush()
         except BaseException as e:  # the agent must not keep running because reading its output failed
             error = e
-            print(f"[goose-agents] {type(e).__name__} while the agent ran: {e}", file=sys.stderr, flush=True)
+            print(f"[agys] {type(e).__name__} while the agent ran: {e}", file=sys.stderr, flush=True)
         finally:
             # Whatever happened above, the agent is ended (or allowed to end on its own) and the call gets its end record.
             # Reading the agent's output ends when the agent closes it, not when the agent exits: an agent that still

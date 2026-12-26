@@ -1,4 +1,4 @@
-# Agents of this project, for the command `goose-agents`.
+# Agents of this project, for the command `agys`.
 # What differs between machines goes into .env instead (not committed):
 #   <ROLE>_CMD     the command that starts a role, when it should differ from `command` below
 #   NOTIFY_URL     where the one-line message is sent when a background call ends
