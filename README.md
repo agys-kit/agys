@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="" width="72" align="right">
+
 # agys
 
 Lets a chat hand work to other agents and get back what really happened. A chat (the caller) starts an
