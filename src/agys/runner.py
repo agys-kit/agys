@@ -4,11 +4,12 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
 from .settings import CALL_ENV, CHAT_ENV
-from .records import record
+from .records import hold, record, space
 
 
 def git(settings, *args, cwd=None):
@@ -43,6 +44,24 @@ def tool_lines(message):
                 text = text[:2000] + f"\n… ({len(text) - 4000} characters left out) …\n" + text[-2000:]
             out.append("\n".join("> " + l for l in text.splitlines()) + "\n")
     return out
+
+
+def watch_stop(file, lock):
+    """Ends this process as SIGTERM would once the file is there: how a chat in another list of processes stops a call."""
+    while not lock.closed:
+        if file.exists():
+            file.unlink(missing_ok=True)
+            os.kill(os.getpid(), signal.SIGTERM)
+            return
+        time.sleep(1)
+
+
+def let_go(settings, call_id, lock):
+    """After the end record: nobody needs to see or stop this call any more."""
+    if lock:
+        for end in ("lock", "stop"):
+            (settings.log_dir / f"{call_id}.{end}").unlink(missing_ok=True)
+        lock.close()
 
 
 def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, extra_env=None, chat=None, max_output_kb=0, label=None):
@@ -82,7 +101,7 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
 
     answer, plain, model, tokens, cost, written, t0 = "", [], None, None, None, 0, time.time()
     why = {"stopped": False, "timed_out": False, "over_output": False}
-    proc, error = None, None
+    proc, error, lock = None, None, None
     with log_path.open("w") as log:
         log.write(f"# {role}, {kind}, {started}\n\n## Request\n\n{request}\n\n## Transcript\n")
         log.flush()
@@ -90,7 +109,8 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
             proc = subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                     errors="replace", start_new_session=True,
                                     env={**os.environ, **(extra_env or {}), settings.role_env: role, CALL_ENV: call_id, CHAT_ENV: chat or ""})
-            record(settings, dict(id=call_id, event="start", role=role, kind=kind, t=started, head=head_before[:7],
+            lock = hold(settings, call_id)
+            record(settings, dict(id=call_id, event="start", space=space(), role=role, kind=kind, t=started, head=head_before[:7],
                                   request=(label or request).strip()[:400], transcript=transcript, pid=os.getpid(), agent_pid=proc.pid,
                                   cwd=str(cwd.relative_to(settings.root)) if cwd != settings.root else ".", chat=chat))
             print(f"[agys] {role} started ({kind}); transcript: {transcript}", file=sys.stderr, flush=True)
@@ -107,6 +127,7 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
             for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):  # every way of ending this process ends the agent too
                 signal.signal(sig, end_it("stopped"))
             signal.alarm(timeout)
+            threading.Thread(target=watch_stop, args=(settings.log_dir / f"{call_id}.stop", lock), daemon=True).start()
 
             said = []  # text arrives in pieces; one answer is the pieces between two tool calls
 
@@ -183,6 +204,7 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
                                                      # (no process: the agent never ran, and the caller records that)
                 record(settings, dict(facts_of(call_id, role, kind, seconds, code, why, None, head_before, [], [], model, tokens, transcript, chat, cost),
                                       error=f"{type(error).__name__}: {error}"))
+                let_go(settings, call_id, lock)
     if error is not None:
         raise error
     try:
@@ -192,9 +214,11 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
     except Exception as e:  # git failed after the agent ended: the call still gets its end record, with the error
         record(settings, dict(facts_of(call_id, role, kind, seconds, code, why, None, head_before, [], [], model, tokens, transcript, chat, cost),
                               error=f"{type(e).__name__}: {e}"))
+        let_go(settings, call_id, lock)
         raise
     facts = facts_of(call_id, role, kind, seconds, code, why, head_after, head_before, commits, dirty_after, model, tokens, transcript, chat, cost)
     record(settings, facts)
+    let_go(settings, call_id, lock)
     return answer, facts
 
 

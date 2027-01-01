@@ -1,4 +1,5 @@
 """The list of calls: two JSON lines per call in calls.jsonl, one at the start and one at the end."""
+import fcntl
 import json
 import os
 
@@ -57,8 +58,43 @@ def alive(pid):
         return True  # no /proc on this system: the signal test above is all there is
 
 
+def space():
+    """Which list of processes this process is in: a number means another process elsewhere (chats behind walls of their own)."""
+    try:
+        return os.readlink("/proc/self/ns/pid")
+    except OSError:
+        return None
+
+
+def hold(settings, call_id):
+    """Locks the call's file as long as this process lives, which others can see from any list of processes."""
+    f = (settings.log_dir / f"{call_id}.lock").open("w")
+    fcntl.flock(f, fcntl.LOCK_EX)
+    return f
+
+
+def held(settings, call_id):
+    try:
+        with (settings.log_dir / f"{call_id}.lock").open() as f:
+            fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        return False
+    except BlockingIOError:
+        return True
+    except OSError:
+        return False
+
+
+def near(call):
+    """Whether the process numbers of this call mean something here."""
+    return call.get("space") in (None, space())
+
+
+def running(settings, call):
+    return alive(call.get("pid")) if near(call) else held(settings, call["id"])
+
+
 def open_calls(settings):
     """Calls with a start and no end. `running` says whether the process that runs the call still exists."""
     calls = read_calls(settings)
     ended = {c["id"] for c in calls if c["event"] == "end"}
-    return [{**c, "running": alive(c.get("pid"))} for c in calls if c["event"] == "start" and c["id"] not in ended]
+    return [{**c, "running": running(settings, c)} for c in calls if c["event"] == "start" and c["id"] not in ended]

@@ -90,7 +90,9 @@ and `agentsRunning`: how many calls of that chat still run, so the receiver know
 In the project's log folder: `calls.jsonl` (a start line and an end line per call), `<call>.md` (the
 transcript, written while the call runs), `<call>.result.md` (the outcome of a background call) and
 `copies/` (the work copies). Other programs can read `calls.jsonl` to show what is running: a call is
-running when it has a start line, no end line, and the process in `pid` is alive.
+running when it has a start line, no end line, and the process in `pid` is alive. `space` names the list of
+processes that number belongs to; from another one, `<call>.lock` is locked as long as the call runs, and creating
+`<call>.stop` stops it.
 
 ## Tests
 

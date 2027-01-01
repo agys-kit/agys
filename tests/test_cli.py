@@ -215,6 +215,19 @@ class Background(Base):
         self.assertTrue(self.ends()[0]["stopped"])
         self.assertIn("STOPPED ON REQUEST", Received.got[0]["text"])
 
+    def test_stop_from_another_list_of_processes(self):
+        """A chat behind a wall of its own: the number in the record means another process there, which must be left alone."""
+        self.call("helper", "sleep 30", "--detach", "--chat", "chat_A")
+        file = self.root / "results/agents/calls.jsonl"
+        start = [r for r in self.records() if r["event"] == "start"][0]
+        self.assertTrue(start["space"])
+        other = subprocess.Popen(["sleep", "30"]); self.addCleanup(other.wait); self.addCleanup(other.kill)
+        file.write_text(json.dumps({**start, "space": "pid:[1]", "pid": other.pid, "agent_pid": other.pid}) + "\n")
+        self.assertIn(start["id"], self.run_cli("status").stdout)
+        self.assertIn("stopped", self.run_cli("stop", start["id"]).stdout)
+        self.assertTrue(self.ends()[0]["stopped"]); self.assertIsNone(other.poll())
+        self.assertEqual(list(file.parent.glob("*.lock")) + list(file.parent.glob("*.stop")), [])
+
 
 class Limits(Base):
     def test_one_per_role(self):

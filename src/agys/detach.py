@@ -4,7 +4,7 @@ import signal
 import subprocess
 import time
 
-from .records import alive, open_calls, record
+from .records import near, open_calls, record, running
 
 
 def start_detached(settings, argv, call_id):
@@ -28,15 +28,19 @@ def stop_call(settings, call_id=None, wait=20):
         if call_id and call["id"] != call_id:
             continue
         if call["running"]:
-            os.kill(call["pid"], signal.SIGTERM)  # the runner stops the agent and writes the end record
+            if near(call):
+                os.kill(call["pid"], signal.SIGTERM)  # the runner stops the agent and writes the end record
+            else:  # it runs where this process cannot reach it, and looks for this file
+                (settings.log_dir / f"{call['id']}.stop").touch()
             for _ in range(wait * 4):  # until the runner has written the end record, or is gone
-                if not alive(call["pid"]) or call["id"] not in {c["id"] for c in open_calls(settings)}:
+                if not running(settings, call) or call["id"] not in {c["id"] for c in open_calls(settings)}:
                     break
                 time.sleep(0.25)
         if call["id"] in {c["id"] for c in open_calls(settings)}:
             # The runner is gone without an end record (killed, or the machine restarted): close the record here.
             try:
-                os.killpg(call.get("agent_pid") or -1, signal.SIGTERM)
+                if near(call):  # elsewhere the number could be another program's
+                    os.killpg(call.get("agent_pid") or -1, signal.SIGTERM)
             except (ProcessLookupError, PermissionError, TypeError):
                 pass
             record(settings, dict(id=call["id"], event="end", role=call["role"], kind=call["kind"],
