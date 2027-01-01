@@ -4,7 +4,7 @@ import signal
 import subprocess
 import time
 
-from .records import near, open_calls, record, running
+from .records import began, near, open_calls, record, running
 
 
 def start_detached(settings, argv, call_id):
@@ -39,7 +39,7 @@ def stop_call(settings, call_id=None, wait=20):
         if call["id"] in {c["id"] for c in open_calls(settings)}:
             # The runner is gone without an end record (killed, or the machine restarted): close the record here.
             try:
-                if near(call):  # elsewhere the number could be another program's
+                if near(call) and call.get("agent_began") in (None, began(call.get("agent_pid"))):  # else the number could be another program's
                     os.killpg(call.get("agent_pid") or -1, signal.SIGTERM)
             except (ProcessLookupError, PermissionError, TypeError):
                 pass

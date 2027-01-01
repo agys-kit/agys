@@ -89,8 +89,20 @@ def near(call):
     return call.get("space") in (None, space())
 
 
+def began(pid):
+    """When a process started, in the kernel's own count: with it, a number that was given out again is not taken for the old process."""
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return int(f.read().rsplit(")", 1)[1].split()[19])
+    except (OSError, IndexError, ValueError):
+        return None
+
+
 def running(settings, call):
-    return alive(call.get("pid")) if near(call) else held(settings, call["id"])
+    """The lock says it from everywhere. Calls of older versions have none: then the process number must do."""
+    if (settings.log_dir / f"{call['id']}.lock").exists():
+        return held(settings, call["id"])
+    return call.get("space") is None and alive(call.get("pid"))
 
 
 def open_calls(settings):

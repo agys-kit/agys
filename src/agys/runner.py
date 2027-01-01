@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from .settings import CALL_ENV, CHAT_ENV
-from .records import hold, record, space
+from .records import began, hold, record, space
 
 
 def git(settings, *args, cwd=None):
@@ -111,7 +111,7 @@ def run_call(settings, role, kind, request, timeout, call_id=None, cwd=None, ext
                                     env={**os.environ, **(extra_env or {}), settings.role_env: role, CALL_ENV: call_id, CHAT_ENV: chat or ""})
             lock = hold(settings, call_id)
             record(settings, dict(id=call_id, event="start", space=space(), role=role, kind=kind, t=started, head=head_before[:7],
-                                  request=(label or request).strip()[:400], transcript=transcript, pid=os.getpid(), agent_pid=proc.pid,
+                                  request=(label or request).strip()[:400], transcript=transcript, pid=os.getpid(), began=began(os.getpid()), agent_pid=proc.pid, agent_began=began(proc.pid),
                                   cwd=str(cwd.relative_to(settings.root)) if cwd != settings.root else ".", chat=chat))
             print(f"[agys] {role} started ({kind}); transcript: {transcript}", file=sys.stderr, flush=True)
 
