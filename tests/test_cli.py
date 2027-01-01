@@ -239,12 +239,12 @@ class Limits(Base):
 
     def test_per_chat_and_per_project(self):
         for kind in ("a", "b"):
-            self.call("helper", "sleep 3", "--detach", "--kind", kind, "--chat", "chat_A")
+            self.call("helper", "sleep 8", "--detach", "--kind", kind, "--chat", "chat_A")
         time.sleep(1)
         r = self.call("helper", "x", "--chat", "chat_A")
         self.assertEqual(r.returncode, 2)
         self.assertIn("a chat may have only 2", r.stderr)
-        self.assertEqual(self.call("helper", "sleep 3", "--detach", "--kind", "c", "--chat", "chat_B").returncode, 0)
+        self.assertEqual(self.call("helper", "sleep 8", "--detach", "--kind", "c", "--chat", "chat_B").returncode, 0)
         time.sleep(1)
         r = self.call("helper", "x", "--chat", "chat_C")
         self.assertEqual(r.returncode, 2)
